@@ -79,7 +79,7 @@ class MainActivity : Activity() {
                     ZipInputStream(input).use { zip ->
                         var entry = zip.nextEntry
                         while (entry != null) {
-                            val name = entry.name.replace('\\\\', '/')
+                            val name = entry.name.replace('\\', '/')
                             if (name.startsWith("/") || name.split('/').any { it == ".." }) unsafe = true
                             if (!entry.isDirectory) {
                                 entries.add(name)
