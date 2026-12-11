@@ -87,8 +87,8 @@ ZIP باید یک پروژه Android Gradle واقعی داشته باشد که 
 
 - پس از استخراج ZIP، دکمه «شروع کامپایل واقعی محلی» بسته پروژه را در پوشه Downloads گوشی ذخیره می‌کند.
 - برنامه با API رسمی RUN_COMMAND به سرویس Termux فرمان می‌دهد؛ سورس پروژه به GitHub یا سرور دیگری ارسال نمی‌شود.
-- برای اجرای این مسیر، Termux باید نصب باشد و گزینه Allow external apps و مجوز `com.termux.permission.RUN_COMMAND` فعال/اعطا شده باشد.
-- در اولین اجرا، Termux باید اجازه دسترسی به پوشه Downloads را دریافت کند. نصب JDK، Gradle، Android SDK و Build Tools ممکن است چندصد مگابایت دانلود نیاز داشته باشد.
+- برای اجرای این مسیر، Termux باید نصب باشد؛ گزینه `Allow external apps` در تنظیمات Termux باید فعال و مجوز `com.termux.permission.RUN_COMMAND` به برنامه داده شود. این اتصال از API رسمی RUN_COMMAND استفاده می‌کند: https://github.com/termux/termux-app/wiki/RUN_COMMAND-Intent
+- در اولین اجرا، Termux باید اجازه دسترسی به پوشه Downloads را دریافت کند؛ اگر پنجره مجوز ظاهر شد آن را تأیید کن. نصب JDK، Gradle، Android SDK و Build Tools ممکن است چندصد مگابایت دانلود نیاز داشته باشد.
 - اسکریپت ساخت اکنون در نبود Gradle Wrapper، برای چند نسخه رایج Android Gradle Plugin نسخه Gradle سازگار را انتخاب می‌کند؛ برای AGP 8.7.x از Gradle 8.9 استفاده می‌کند.
 - در صورت موفقیت، APK در Downloads و گزارش اجرا در `Downloads/PARHAM-APK-BUILDER-build.log` قرار می‌گیرد.
 
