@@ -350,6 +350,11 @@ class MainActivity : Activity() {
     private fun exportAndStartLocalBuild() {
         if (!importedProjectReady) { report.text = "ابتدا فایل ZIP پروژه را انتخاب و بررسی کن."; return }
         if (Build.VERSION.SDK_INT < 29) { report.text = "این مسیر آزمایشی فعلاً به Android 10 یا جدیدتر نیاز دارد."; return }
+        if (checkSelfPermission("com.termux.permission.RUN_COMMAND") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf("com.termux.permission.RUN_COMMAND"), 4103)
+            report.text = "مجوز اجرای فرمان برای PARHAM APK BUILDER را تأیید کن؛ سپس دوباره دکمه کامپایل را بزن."
+            return
+        }
         try { packageManager.getPackageInfo("com.termux", 0) } catch (_: Exception) {
             report.text = "برای موتور کامپایل محلی، ابتدا برنامه Termux را نصب کن. سورس روی گوشی می‌ماند و به سرور ارسال نمی‌شود."; return
         }
@@ -380,8 +385,12 @@ class MainActivity : Activity() {
                     }
                 }
                 val command = """
-                    set -e
+                    set -Eeuo pipefail
                     if [ ! -d "$HOME/storage/downloads" ]; then termux-setup-storage; fi
+                    mkdir -p "$HOME/storage/downloads"
+                    LOG="$HOME/storage/downloads/PARHAM-APK-BUILDER-build.log"
+                    exec > "$LOG" 2>&1
+                    trap 'code=$?; printf "\\nBUILD_EXIT_CODE=%s\\n" "$code" >> "$LOG"' EXIT
                     pkg update -y
                     pkg install -y git unzip
                     if [ ! -d "$HOME/PARHAM-APK-BUILDER" ]; then
@@ -393,7 +402,7 @@ class MainActivity : Activity() {
                     rm -rf "$HOME/parham-apk-builder-input"
                     mkdir -p "$HOME/parham-apk-builder-input"
                     unzip -q "$HOME/storage/downloads/PARHAM-APK-BUILDER/$fileName" -d "$HOME/parham-apk-builder-input"
-                    bash termux-local/build.sh "$HOME/parham-apk-builder-input" > "$HOME/storage/downloads/PARHAM-APK-BUILDER-build.log" 2>&1
+                    bash termux-local/build.sh "$HOME/parham-apk-builder-input"
                 """.trimIndent()
                 val intent = Intent("com.termux.RUN_COMMAND").apply {
                     setClassName("com.termux", "com.termux.app.RunCommandService")
