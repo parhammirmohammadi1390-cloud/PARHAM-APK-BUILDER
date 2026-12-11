@@ -143,7 +143,7 @@ class MainActivity : Activity() {
                     val file = File(temporaryDirectory, rootPrefix + relative)
                     if (file.isFile && file.length() <= 2L * 1024L * 1024L) file.readText() else null
                 }.joinToString("\n")
-                val repositories = listOf("google()", "mavenCentral()", "mavenLocal()", "maven {").count { gradleText.contains(it) || settingsText.contains(it) }
+                val repositories = listOf("google()", "mavenCentral()", "mavenLocal()", "maven {").count { gradleText.contains(it) }
                 val javaTarget = Regex("""(?:jvmTarget\s*=\s*["\x27]?([0-9.]+)|VERSION_([0-9]+))""").find(gradleText)?.let { it.groupValues[1].ifBlank { it.groupValues[2] } }
                 val buildTypes = Regex("""buildTypes\s*\{""").findAll(gradleText).count()
                 val productFlavors = Regex("""productFlavors\s*\{""").findAll(gradleText).count()
