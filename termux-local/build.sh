@@ -26,7 +26,7 @@ if [[ -f "$PROJECT_DIR/gradlew" && -f "$PROJECT_DIR/gradle/wrapper/gradle-wrappe
   GRADLE_CMD="./gradlew"
 else
   printf '[INFO] Gradle Wrapper کامل وجود ندارد؛ در حال انتخاب Gradle سازگار...\n'
-  AGP_VERSION="$(grep -RhoE 'com\\.android\\.application[^0-9]*[0-9]+\\.[0-9]+\\.[0-9]+|com\\.android\\.tools\\.build:gradle:[0-9]+\\.[0-9]+\\.[0-9]+' . --include='*.gradle' --include='*.gradle.kts' 2>/dev/null | grep -oE '[0-9]+\\.[0-9]+\\.[0-9]+' | head -n 1 || true)"
+  AGP_VERSION="$(grep -RhoE 'com\.android\.application[^0-9]*[0-9]+\.[0-9]+\.[0-9]+|com\.android\.tools\.build:gradle:[0-9]+\.[0-9]+\.[0-9]+' . --include='*.gradle' --include='*.gradle.kts' 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1 || true)"
   GRADLE_VERSION=""
   case "$AGP_VERSION" in
     8.7.*) GRADLE_VERSION="8.9" ;;
