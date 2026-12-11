@@ -126,22 +126,29 @@ def run_build(job_id: str, project: Path) -> None:
 
         update_job(job_id, progress=20,
                    message="Gradle در حال کامپایل است؛ دریافت وابستگی‌ها ممکن است زمان ببرد.")
-        started = time.monotonic()
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                 text=True, bufsize=1)
         logs: list[str] = []
-        assert proc.stdout is not None
-        for line in proc.stdout:
-            logs.append(line.rstrip())
-            update_job(job_id, logs="\n".join(logs[-300:]))
-            if "BUILD SUCCESSFUL" in line:
-                update_job(job_id, progress=88, message="کامپایل موفق شد؛ فایل خروجی در حال بررسی است.")
-            elif "BUILD FAILED" in line:
-                update_job(job_id, message="Gradle خطا گزارش کرد؛ گزارش کامل پایین صفحه موجود است.")
-            if time.monotonic() - started > BUILD_TIMEOUT:
-                proc.kill()
-                raise RuntimeError(f"زمان ساخت از سقف {BUILD_TIMEOUT // 60} دقیقه عبور کرد و متوقف شد.")
-        code = proc.wait()
+
+        def collect_output() -> None:
+            assert proc.stdout is not None
+            for line in proc.stdout:
+                logs.append(line.rstrip())
+                update_job(job_id, logs="\\n".join(logs[-300:]))
+                if "BUILD SUCCESSFUL" in line:
+                    update_job(job_id, progress=88, message="کامپایل موفق شد؛ فایل خروجی در حال بررسی است.")
+                elif "BUILD FAILED" in line:
+                    update_job(job_id, message="Gradle خطا گزارش کرد؛ گزارش کامل پایین صفحه موجود است.")
+
+        reader = threading.Thread(target=collect_output, daemon=True)
+        reader.start()
+        try:
+            code = proc.wait(timeout=BUILD_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            reader.join(timeout=5)
+            raise RuntimeError(f"زمان ساخت از سقف {BUILD_TIMEOUT // 60} دقیقه عبور کرد و متوقف شد.")
+        reader.join(timeout=5)
         if code != 0:
             raise RuntimeError("ساخت پروژه ناموفق بود. گزارش Gradle را بررسی کنید.")
 
