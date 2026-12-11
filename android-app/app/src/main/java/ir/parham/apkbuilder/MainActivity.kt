@@ -41,7 +41,7 @@ class MainActivity : Activity() {
         }
 
         val subtitle = TextView(this).apply {
-            text = "نسخه 0.3.0 | عیب‌یابی هوشمند پروژه قبل از کامپایل"
+            text = "نسخه 0.4.0 | آماده‌سازی و ارزیابی کامپایل پروژه"
             textSize = 15f
             setTextColor(0xFF52627A.toInt())
             gravity = Gravity.CENTER
@@ -143,6 +143,12 @@ class MainActivity : Activity() {
                     val file = File(temporaryDirectory, rootPrefix + relative)
                     if (file.isFile && file.length() <= 2L * 1024L * 1024L) file.readText() else null
                 }.joinToString("\n")
+                val repositories = listOf("google()", "mavenCentral()", "mavenLocal()", "maven {").count { gradleText.contains(it) || settingsText.contains(it) }
+                val javaTarget = Regex("""(?:jvmTarget\s*=\s*["\x27]?([0-9.]+)|VERSION_([0-9]+))""").find(gradleText)?.let { it.groupValues[1].ifBlank { it.groupValues[2] } }
+                val buildTypes = Regex("""buildTypes\s*\{""").findAll(gradleText).count()
+                val productFlavors = Regex("""productFlavors\s*\{""").findAll(gradleText).count()
+                val signingConfigured = gradleText.contains("signingConfig")
+                val hasNdk = gradleText.contains("ndkVersion") || projectFiles.any { it.endsWith("CMakeLists.txt") || it.endsWith("Android.mk") }
                 val settingsPath = projectFiles.firstOrNull {
                     it == "settings.gradle" || it == "settings.gradle.kts"
                 }
@@ -231,6 +237,9 @@ class MainActivity : Activity() {
                 if (isReactNative) findings.add("این پروژه نشانه‌های React Native دارد؛ موتور فعلی برای آن آماده نیست.")
                 if (hasNativeCode) findings.add("کد C/C++ دیده شد؛ برای ساخت آن معمولاً Android NDK لازم است.")
                 if (localProperties) findings.add("local.properties وجود دارد؛ مقدارهای آن عمداً در گزارش نمایش داده نمی‌شوند.")
+                if (repositories == 0) findings.add("مخزن وابستگی استانداردی مثل google() یا mavenCentral() شناسایی نشد.")
+                if (hasNdk) findings.add("پروژه احتمالاً به Android NDK یا ابزارهای CMake نیاز دارد.")
+                if (signingConfigured) findings.add("تنظیم امضای سفارشی شناسایی شد؛ مقادیر حساس در گزارش نمایش داده نمی‌شوند.")
 
                 if (finalDirectory.exists() && !finalDirectory.deleteRecursively()) {
                     throw IllegalStateException("پاک‌سازی پروژه قبلی ناموفق بود.")
@@ -241,7 +250,7 @@ class MainActivity : Activity() {
 
                 val ready = settings && manifest && appBuild != null
                 val resultText = buildString {
-                    appendLine("گزارش بررسی نسخه 0.3.0")
+                    appendLine("گزارش آماده‌سازی نسخه 0.4.0")
                     appendLine("==============================")
                     appendLine("تعداد فایل‌ها: ${extracted.first}")
                     appendLine("حجم داده بازشده: ${formatBytes(extracted.third)}")
@@ -277,6 +286,13 @@ class MainActivity : Activity() {
                     appendLine("فایل‌های تست: " + if (hasTests) "وجود دارد" else "پیدا نشد")
                     appendLine("کد بومی C/C++: " + if (hasNativeCode) "وجود دارد" else "پیدا نشد")
                     appendLine("نسخه Gradle از distributionUrl: " + (gradleDistribution ?: "مشخص نیست"))
+                    appendLine("مخازن وابستگی شناسایی‌شده: " + repositories)
+                    appendLine("هدف Java/JVM قابل استخراج: " + (javaTarget ?: "مشخص نیست"))
+                    appendLine("بلوک‌های buildTypes: " + buildTypes)
+                    appendLine("بلوک‌های productFlavors: " + productFlavors)
+                    appendLine("تنظیم امضای سفارشی: " + if (signingConfigured) "شناسایی شد؛ جزئیات پنهان است" else "شناسایی نشد")
+                    appendLine("نیاز احتمالی به NDK/CMake: " + if (hasNdk) "بله" else "نشانه‌ای پیدا نشد")
+                    appendLine("فایل‌های اسکریپت Gradle بررسی‌شده: " + gradleScripts.size)
                     appendLine()
                     appendLine(if (ready) "✓ ساختار پایه پروژه Android Gradle شناسایی شد."
                     else "⚠ بعضی فایل‌های ضروری پروژه استاندارد پیدا نشدند.")
@@ -287,7 +303,8 @@ class MainActivity : Activity() {
                     appendLine("فایل ZIP به هیچ سروری ارسال نشد.")
                     appendLine()
                     appendLine("وضعیت کامپایل")
-                    appendLine("موتور واقعی JDK + Gradle + Android SDK هنوز در این نسخه تعبیه نشده است؛ بنابراین APK تولید نشده است.")
+                    appendLine("بررسی محیط اجرا: این برنامه هنوز JDK، Gradle و Android SDK محلیِ قابل اجرا درون خود ندارد.")
+                    appendLine("نتیجه: پروژه از نظر ساختار بررسی شده، اما اجرای assembleDebug و تولید APK در نسخه 0.4.0 فعال نیست.")
                     appendLine("بررسی‌های بالا تحلیل ایستا هستند و جای اجرای واقعی Gradle را نمی‌گیرند.")
                     appendLine()
                     appendLine("هشدارها و موارد قابل بررسی")
@@ -296,7 +313,7 @@ class MainActivity : Activity() {
                         appendLine((index + 1).toString() + ". " + finding)
                     }
                     appendLine()
-                    appendLine("نسخه 0.3.0 گزارش پیش‌ساخت دقیق‌تری ارائه می‌دهد؛ هنوز APK سورس انتخاب‌شده را تولید نمی‌کند.")
+                    appendLine("نسخه 0.4.0 گزارش آمادگی کامپایل را گسترش می‌دهد؛ هنوز APK سورس انتخاب‌شده را تولید نمی‌کند.")
                 }
 
                 runOnUiThread {
