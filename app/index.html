@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1120"><meta name="description" content="ساخت APK از پروژه‌های Android Gradle با گزارش زنده و خروجی قابل دریافت">
+<title>PARHAM APK BUILDER</title>
+<style>
+:root{color-scheme:dark;font-family:Tahoma,Arial,sans-serif}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% 0,#243b63 0,transparent 36%),#0b1120;color:#eef4ff;min-height:100vh}.wrap{max-width:1050px;margin:auto;padding:26px 18px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.brand{font-weight:900;letter-spacing:.5px;font-size:clamp(20px,4vw,29px)}.pill{border:1px solid #33527b;color:#9fc6ff;border-radius:30px;padding:8px 12px;font-size:12px}.hero{padding:42px 0 25px}.hero h1{font-size:clamp(28px,6vw,47px);margin:0 0 12px}.hero p{color:#aab8cf;line-height:2;margin:0;max-width:760px}.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:18px}.panel{background:#121d30;border:1px solid #263a59;border-radius:22px;padding:22px;box-shadow:0 18px 60px #0005;min-width:0}.panel h2{margin-top:0}.drop{display:block;border:2px dashed #41618e;border-radius:18px;padding:28px 16px;text-align:center;background:#17263d;cursor:pointer}.drop:hover{border-color:#72aaff}.drop strong{display:block;font-size:17px;margin:12px}.muted{color:#9eafc9;font-size:13px;line-height:1.95}.btn{display:block;border:0;border-radius:12px;background:linear-gradient(120deg,#3979ef,#6b56dc);color:white;padding:14px 20px;font-weight:bold;font-size:15px;cursor:pointer;width:100%;margin-top:16px;text-align:center;text-decoration:none}.btn:disabled{opacity:.45;cursor:not-allowed}.status{margin-top:18px;display:none}.bar{height:10px;background:#26364e;border-radius:30px;overflow:hidden;margin:12px 0}.fill{height:100%;width:0;background:linear-gradient(90deg,#35d5a0,#58a2ff);transition:width .5s}.logs{white-space:pre-wrap;overflow-wrap:anywhere;background:#080e18;border:1px solid #26364e;border-radius:12px;padding:14px;max-height:250px;overflow:auto;color:#b6c8e3;font:12px/1.8 monospace;direction:ltr;text-align:left}.feature{padding:15px;border:1px solid #293d5d;border-radius:15px;margin-bottom:10px}.feature b{display:block;margin-bottom:6px}.ok{color:#4ce0ad}.warn{color:#ffd27a}.health{padding:12px;border-radius:12px;background:#0d1728;margin-top:14px}.small{font-size:12px;color:#8296b5;line-height:1.8}.statusline{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}@media(max-width:740px){.grid{grid-template-columns:1fr}.hero{padding-top:30px}.panel{padding:17px}}
+</style></head>
+<body><main class="wrap">
+<header class="top"><div class="brand">⚡ PARHAM APK BUILDER</div><div class="pill">نسخه ۰.۲ · موتور Gradle</div></header>
+<section class="hero"><h1>سورس اندروید را به APK تبدیل کن.</h1><p>فایل ZIP پروژه Android Gradle را بارگذاری کن، وضعیت کامپایل را ببین و پس از موفقیت فایل APK را دریافت کن. این ابزار فقط زمانی موفقیت را اعلام می‌کند که فایل خروجی واقعاً ساخته شده باشد.</p></section>
+<section class="grid">
+<div class="panel">
+<h2>ساخت APK جدید</h2>
+<label class="drop" for="zip"><div style="font-size:38px">📦</div><strong id="fileName">برای انتخاب فایل ZIP لمس کن</strong><span class="muted">حداکثر حجم: ۳۰۰ مگابایت</span><input id="zip" type="file" accept=".zip,application/zip" hidden></label>
+<p class="muted">ZIP باید شامل یک پروژه Android Gradle با فایل‌های <b>gradlew</b> و <b>settings.gradle</b> یا <b>settings.gradle.kts</b> باشد. فایل‌های تکی Java یا Kotlin به‌تنهایی پروژه قابل ساخت نیستند.</p>
+<label for="mode" class="muted">روش ساخت</label>
+<div class="feature"><b>موتور محلی Docker</b><span class="muted">ساخت در محیط Android SDK ایزوله روی سروری که این برنامه اجرا می‌شود.</span></div>
+<button class="btn" id="build" disabled>بررسی پروژه و شروع ساخت</button>
+<div class="status" id="status" aria-live="polite">
+<div class="statusline"><b id="state">در حال آماده‌سازی...</b><span class="muted" id="percent">۰٪</span></div>
+<div class="bar"><div class="fill" id="fill"></div></div>
+<p class="muted" id="message"></p><pre class="logs" id="logs">گزارش Gradle پس از شروع ساخت نمایش داده می‌شود.</pre>
+<a id="download" class="btn" style="display:none" href="#">دریافت فایل APK</a>
+</div></div>
+<aside class="panel"><h2>وضعیت موتور ساخت</h2>
+<div class="feature"><b>🔍 بررسی فایل ZIP</b><span class="muted">کنترل مسیرهای ناامن، فایل‌های فشرده غیرعادی و ساختار پروژه.</span></div>
+<div class="feature"><b>⚙️ Android SDK + Gradle</b><span class="muted">اجرای واقعی assembleDebug در کانتینر جداگانه با محدودیت منابع.</span></div>
+<div class="feature"><b>📋 گزارش زنده</b><span class="muted">نمایش خروجی Gradle و خطاهای ساخت برای عیب‌یابی.</span></div>
+<div class="feature"><b>📥 دریافت خروجی</b><span class="muted">ارائه APK فقط پس از بررسی فایل ساخته‌شده.</span></div>
+<div class="health muted" id="health">در حال بررسی Docker و Android Builder...</div>
+<p class="small warn">این نسخه برای اجرای محلی و آزمایشی است. سرویس عمومی ابری و امضای نسخه Release هنوز فعال نیست. فایل ZIP پروژه ناشناس می‌تواند کد اجرایی داشته باشد.</p>
+</aside></section>
+<p class="muted" style="text-align:center;margin-top:24px">PARHAM APK BUILDER · ساخته‌شده برای پروژه‌های اندرویدی</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);let selected=null,active=false;
+const fa=n=>new Intl.NumberFormat('fa-IR').format(n);
+$('zip').addEventListener('change',()=>{selected=$('zip').files[0]||null;$('fileName').textContent=selected?selected.name:'برای انتخاب فایل ZIP لمس کن';$('build').disabled=!selected||active;});
+async function checkHealth(){try{const r=await fetch('/api/health');const d=await r.json();$('health').innerHTML='Docker CLI: '+(d.docker_cli?'<span class="ok">آماده</span>':'<span class="warn">پیدا نشد</span>')+'<br>Docker Engine: '+(d.docker_daemon?'<span class="ok">متصل</span>':'<span class="warn">قطع یا در دسترس نیست</span>')+'<br>Android Builder: '+(d.builder_image?'<span class="ok">نصب شده</span>':'<span class="warn">هنوز آماده نیست</span>');}catch(e){$('health').textContent='ارتباط با سرویس برقرار نشد.';}}
+checkHealth();
+$('build').addEventListener('click',async()=>{if(!selected||active)return;active=true;$('build').disabled=true;$('status').style.display='block';$('download').style.display='none';$('state').textContent='در حال ارسال فایل';$('message').textContent='فایل در حال بارگذاری و بررسی ساختار است.';$('logs').textContent='';setProgress(3);const fd=new FormData();fd.append('file',selected);try{const r=await fetch('/api/build',{method:'POST',body:fd});const data=await r.json();if(!r.ok)throw Error(data.detail||'خطای بارگذاری');poll(data.job_id);}catch(e){$('state').textContent='ساخت شروع نشد';$('message').textContent=e.message;active=false;$('build').disabled=false;}});
+function setProgress(n){$('fill').style.width=n+'%';$('percent').textContent=fa(n)+'٪';}
+async function poll(id){try{const r=await fetch('/api/jobs/'+id);const j=await r.json();if(!r.ok)throw Error(j.detail||'خطای دریافت وضعیت');const names={queued:'در صف ساخت',building:'در حال کامپایل',success:'ساخت موفق بود',failed:'ساخت ناموفق بود'};$('state').textContent=names[j.status]||j.status;setProgress(j.progress||0);$('message').textContent=j.message||'';$('logs').textContent=j.logs||'هنوز گزارشی از Gradle دریافت نشده است.';if(j.status==='success'){$('download').href='/api/jobs/'+id+'/apk';$('download').style.display='block';$('message').textContent+=' · حجم APK: '+fa(Math.round((j.apk_size||0)/1024))+' کیلوبایت';active=false;$('build').disabled=!selected;return;}if(j.status==='failed'){active=false;$('build').disabled=!selected;return;}setTimeout(()=>poll(id),1800);}catch(e){$('message').textContent='خطا در دریافت وضعیت: '+e.message;active=false;$('build').disabled=!selected;}}
+</script></body></html>
