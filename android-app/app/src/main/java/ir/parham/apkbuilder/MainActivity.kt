@@ -5,7 +5,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
-import android.view.ViewGroup
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -14,11 +13,7 @@ import java.util.zip.ZipInputStream
 
 class MainActivity : Activity() {
     private lateinit var report: TextView
-    private val openZip = registerForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
-    ) { uri: Uri? ->
-        if (uri != null) inspectZip(uri)
-    }
+    private val requestZip = 4102
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -28,7 +23,6 @@ class MainActivity : Activity() {
             setPadding(24, 28, 24, 24)
             setBackgroundColor(0xFFF4F6FA.toInt())
         }
-
         val title = TextView(this).apply {
             text = "PARHAM APK BUILDER"
             textSize = 25f
@@ -44,22 +38,33 @@ class MainActivity : Activity() {
         val choose = Button(this).apply {
             text = "انتخاب فایل ZIP سورس"
             setOnClickListener {
-                openZip.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "application/zip"
+                }
+                startActivityForResult(intent, requestZip)
             }
         }
         report = TextView(this).apply {
             textSize = 15f
             setTextColor(0xFF263247.toInt())
-            text = "برای شروع، فایل ZIP پروژه اندروید را انتخاب کن.\n\nاین نسخه ساختار پروژه را آفلاین بررسی می‌کند."
+            text = "برای شروع، فایل ZIP پروژه اندروید را انتخاب کن.\\n\\nاین نسخه ساختار پروژه را آفلاین بررسی می‌کند."
             setPadding(4, 20, 4, 12)
         }
-
         root.addView(title, LinearLayout.LayoutParams(-1, -2))
         root.addView(subtitle, LinearLayout.LayoutParams(-1, -2))
         root.addView(choose, LinearLayout.LayoutParams(-1, -2))
         val scroll = ScrollView(this).apply { addView(report) }
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
+    }
+
+    @Deprecated("Deprecated by Android, retained for compatibility with the minimum SDK")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == requestZip && resultCode == RESULT_OK) {
+            data?.data?.let { inspectZip(it) }
+        }
     }
 
     private fun inspectZip(uri: Uri) {
@@ -84,7 +89,7 @@ class MainActivity : Activity() {
                                     if (count < 0) break
                                     totalBytes += count
                                     if (totalBytes > 250L * 1024 * 1024) {
-                                        throw IllegalArgumentException("حجم فایل فشرده‌شده برای بررسی بیش از حد مجاز است.")
+                                        throw IllegalArgumentException("حجم داده بازشده بیش از ۲۵۰ مگابایت است.")
                                     }
                                 }
                             }
@@ -103,16 +108,15 @@ class MainActivity : Activity() {
                 val java = names.any { it.endsWith(".java") }
 
                 val result = buildString {
-                    append("گزارش بررسی سورس\n")
-                    append("====================\n")
-                    append("تعداد فایل‌ها: ${entries.size}\n")
-                    append("حجم داده بازشده: ${totalBytes / 1024} KB\n\n")
-                    if (unsafe) append("هشدار: مسیر ناامن داخل ZIP پیدا شد. این فایل برای ساخت مناسب نیست.\n")
+                    append("گزارش بررسی سورس\\n====================\\n")
+                    append("تعداد فایل‌ها: ${entries.size}\\n")
+                    append("حجم داده بازشده: ${totalBytes / 1024} KB\\n\\n")
+                    if (unsafe) append("هشدار: مسیر ناامن داخل ZIP پیدا شد.\\n")
                     appendLine("نتیجه تشخیص:")
-                    appendLine(if (settings) "✓ فایل تنظیمات Gradle پیدا شد" else "✗ settings.gradle یا settings.gradle.kts پیدا نشد")
+                    appendLine(if (settings) "✓ فایل تنظیمات Gradle پیدا شد" else "✗ فایل تنظیمات Gradle پیدا نشد")
                     appendLine(if (wrapper) "✓ Gradle Wrapper پیدا شد" else "✗ فایل gradlew پیدا نشد")
                     appendLine(if (manifest) "✓ AndroidManifest.xml پیدا شد" else "✗ AndroidManifest.xml پیدا نشد")
-                    appendLine(if (appGradle) "✓ تنظیمات ماژول app پیدا شد" else "✗ فایل Gradle ماژول app پیدا نشد")
+                    appendLine(if (appGradle) "✓ تنظیمات ماژول app پیدا شد" else "✗ تنظیمات ماژول app پیدا نشد")
                     appendLine(if (kotlin) "✓ فایل Kotlin پیدا شد" else "• فایل Kotlin پیدا نشد")
                     appendLine(if (java) "✓ فایل Java پیدا شد" else "• فایل Java پیدا نشد")
                     appendLine()
@@ -121,11 +125,11 @@ class MainActivity : Activity() {
                     else "ساختار ZIP برای یک پروژه استاندارد Android Gradle کامل به نظر نمی‌رسد.")
                     appendLine()
                     appendLine("وضعیت موتور کامپایل:")
-                    append("کامپایل مستقیم روی گوشی هنوز در این نسخه پیاده‌سازی نشده است. این برنامه فعلاً تحلیل‌گر آفلاین است و APK جعلی تولید نمی‌کند.")
+                    append("کامپایل مستقیم روی گوشی هنوز پیاده‌سازی نشده است. این نسخه فقط تحلیل آفلاین انجام می‌دهد و APK جعلی تولید نمی‌کند.")
                 }
                 runOnUiThread { report.text = result }
             } catch (e: Exception) {
-                runOnUiThread { report.text = "بررسی فایل ناموفق بود:\n${e.message ?: "خطای ناشناخته"}" }
+                runOnUiThread { report.text = "بررسی فایل ناموفق بود:\\n${e.message ?: "خطای ناشناخته"}" }
             }
         }.start()
     }
