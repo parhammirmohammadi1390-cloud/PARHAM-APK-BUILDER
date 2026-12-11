@@ -2,6 +2,9 @@ package ir.parham.apkbuilder
 
 import android.app.Activity
 import android.content.Intent
+import android.content.ContentValues
+import android.os.Build
+import android.provider.MediaStore
 import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
@@ -12,12 +15,17 @@ import android.widget.TextView
 import java.io.BufferedInputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.io.FileInputStream
 import java.util.Locale
 import java.util.zip.ZipInputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 class MainActivity : Activity() {
     private lateinit var report: TextView
     private lateinit var chooseButton: Button
+    private lateinit var buildButton: Button
+    private var importedProjectReady = false
     private val requestZip = 4102
 
     private val maxExpandedBytes = 250L * 1024L * 1024L
@@ -59,6 +67,12 @@ class MainActivity : Activity() {
             }
         }
 
+        buildButton = Button(this).apply {
+            text = "کامپایل آزمایشی محلی با موتور گوشی"
+            isEnabled = false
+            setOnClickListener { exportAndStartLocalBuild() }
+        }
+
         report = TextView(this).apply {
             textSize = 15f
             setTextColor(0xFF263247.toInt())
@@ -69,6 +83,7 @@ class MainActivity : Activity() {
         root.addView(title, LinearLayout.LayoutParams(-1, -2))
         root.addView(subtitle, LinearLayout.LayoutParams(-1, -2))
         root.addView(chooseButton, LinearLayout.LayoutParams(-1, -2))
+        root.addView(buildButton, LinearLayout.LayoutParams(-1, -2))
         val scroll = ScrollView(this).apply {
             isFillViewport = true
             addView(report)
@@ -318,6 +333,8 @@ class MainActivity : Activity() {
 
                 runOnUiThread {
                     report.text = resultText
+                    importedProjectReady = true
+                    buildButton.isEnabled = true
                     chooseButton.isEnabled = true
                 }
             } catch (e: Exception) {
@@ -325,6 +342,80 @@ class MainActivity : Activity() {
                 runOnUiThread {
                     report.text = "بررسی یا استخراج ناموفق بود:\n${e.message ?: "خطای ناشناخته"}\n\nفایل قبلی برنامه حفظ می‌شود."
                     chooseButton.isEnabled = true
+                }
+            }
+        }.start()
+    }
+
+    private fun exportAndStartLocalBuild() {
+        if (!importedProjectReady) { report.text = "ابتدا فایل ZIP پروژه را انتخاب و بررسی کن."; return }
+        if (Build.VERSION.SDK_INT < 29) { report.text = "این مسیر آزمایشی فعلاً به Android 10 یا جدیدتر نیاز دارد."; return }
+        try { packageManager.getPackageInfo("com.termux", 0) } catch (_: Exception) {
+            report.text = "برای موتور کامپایل محلی، ابتدا برنامه Termux را نصب کن. سورس روی گوشی می‌ماند و به سرور ارسال نمی‌شود."; return
+        }
+        buildButton.isEnabled = false
+        report.text = "در حال آماده‌سازی بسته پروژه برای موتور محلی..."
+        Thread {
+            var outputUri: Uri? = null
+            try {
+                val projectRoot = File(filesDir, "imported-project")
+                if (!projectRoot.isDirectory) throw IllegalStateException("پروژه استخراج‌شده پیدا نشد.")
+                val fileName = "PARHAM-APK-BUILDER-input-" + System.currentTimeMillis() + ".zip"
+                val values = ContentValues().apply {
+                    put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+                    put(MediaStore.MediaColumns.MIME_TYPE, "application/zip")
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/PARHAM-APK-BUILDER")
+                }
+                outputUri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                    ?: throw IllegalStateException("ساخت فایل ZIP در پوشه Downloads ناموفق بود.")
+                contentResolver.openOutputStream(outputUri!!).use { raw ->
+                    requireNotNull(raw) { "امکان نوشتن فایل ZIP وجود ندارد." }
+                    ZipOutputStream(raw).use { zip ->
+                        projectRoot.walkTopDown().filter { it.isFile }.forEach { file ->
+                            val relative = file.relativeTo(projectRoot).invariantSeparatorsPath
+                            zip.putNextEntry(ZipEntry(relative))
+                            FileInputStream(file).use { input -> input.copyTo(zip) }
+                            zip.closeEntry()
+                        }
+                    }
+                }
+                val command = """
+                    set -e
+                    if [ ! -d "$HOME/storage/downloads" ]; then termux-setup-storage; fi
+                    pkg update -y
+                    pkg install -y git unzip
+                    if [ ! -d "$HOME/PARHAM-APK-BUILDER" ]; then
+                      git clone https://github.com/parhammirmohammadi1390-cloud/PARHAM-APK-BUILDER.git "$HOME/PARHAM-APK-BUILDER"
+                    else cd "$HOME/PARHAM-APK-BUILDER" && git pull --ff-only; fi
+                    cd "$HOME/PARHAM-APK-BUILDER"
+                    bash termux-local/install.sh
+                    source "$HOME/.parham-apk-builder-env"
+                    rm -rf "$HOME/parham-apk-builder-input"
+                    mkdir -p "$HOME/parham-apk-builder-input"
+                    unzip -q "$HOME/storage/downloads/PARHAM-APK-BUILDER/$fileName" -d "$HOME/parham-apk-builder-input"
+                    bash termux-local/build.sh "$HOME/parham-apk-builder-input" > "$HOME/storage/downloads/PARHAM-APK-BUILDER-build.log" 2>&1
+                """.trimIndent()
+                val intent = Intent("com.termux.RUN_COMMAND").apply {
+                    setClassName("com.termux", "com.termux.app.RunCommandService")
+                    putExtra("com.termux.RUN_COMMAND_PATH", "/data/data/com.termux/files/usr/bin/bash")
+                    putExtra("com.termux.RUN_COMMAND_ARGUMENTS", arrayOf("-lc", command))
+                    putExtra("com.termux.RUN_COMMAND_WORKDIR", "/data/data/com.termux/files/home")
+                    putExtra("com.termux.RUN_COMMAND_BACKGROUND", true)
+                }
+                runOnUiThread {
+                    try {
+                        startService(intent)
+                        report.text = "فرمان کامپایل به Termux سپرده شد. نصب اولیه ابزارها ممکن است چندصد مگابایت دانلود داشته باشد. گزارش در Downloads/PARHAM-APK-BUILDER-build.log و APK موفق در Downloads قرار می‌گیرد. این مسیر آزمایشی است."
+                    } catch (e: Exception) {
+                        report.text = "بسته پروژه ذخیره شد، اما Termux اجازه اجرای فرمان را نداد. گزینه Allow external apps را در تنظیمات Termux فعال کن. جزئیات: " + (e.message ?: "خطای ناشناخته")
+                        buildButton.isEnabled = true
+                    }
+                }
+            } catch (e: Exception) {
+                outputUri?.let { contentResolver.delete(it, null, null) }
+                runOnUiThread {
+                    report.text = "آماده‌سازی موتور محلی ناموفق بود: " + (e.message ?: "خطای ناشناخته")
+                    buildButton.isEnabled = true
                 }
             }
         }.start()
