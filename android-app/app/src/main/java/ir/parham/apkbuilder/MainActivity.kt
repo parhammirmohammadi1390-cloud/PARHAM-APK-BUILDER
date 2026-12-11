@@ -387,22 +387,22 @@ class MainActivity : Activity() {
                 val command = """
                     set -Eeuo pipefail
                     if [ ! -d "${'$'}HOME/storage/downloads" ]; then termux-setup-storage; fi
-                    mkdir -p "${'$' }HOME/storage/downloads"
-                    LOG="${'$' }HOME/storage/downloads/PARHAM-APK-BUILDER-build.log"
-                    exec > "${'$' }LOG" 2>&1
-                    trap 'code=$?; printf "\nBUILD_EXIT_CODE=%s\n" "${'$' }code" >> "${'$' }LOG"' EXIT
+                    mkdir -p "${'$'}HOME/storage/downloads"
+                    LOG="${'$'}HOME/storage/downloads/PARHAM-APK-BUILDER-build.log"
+                    exec > "${'$'}LOG" 2>&1
+                    trap 'code=$?; printf "\nBUILD_EXIT_CODE=%s\n" "${'$'}code" >> "${'$'}LOG"' EXIT
                     pkg update -y
                     pkg install -y git unzip
-                    if [ ! -d "${'$' }HOME/PARHAM-APK-BUILDER" ]; then
-                      git clone https://github.com/parhammirmohammadi1390-cloud/PARHAM-APK-BUILDER.git "${'$' }HOME/PARHAM-APK-BUILDER"
-                    else cd "${'$' }HOME/PARHAM-APK-BUILDER" && git pull --ff-only; fi
-                    cd "${'$' }HOME/PARHAM-APK-BUILDER"
+                    if [ ! -d "${'$'}HOME/PARHAM-APK-BUILDER" ]; then
+                      git clone https://github.com/parhammirmohammadi1390-cloud/PARHAM-APK-BUILDER.git "${'$'}HOME/PARHAM-APK-BUILDER"
+                    else cd "${'$'}HOME/PARHAM-APK-BUILDER" && git pull --ff-only; fi
+                    cd "${'$'}HOME/PARHAM-APK-BUILDER"
                     bash termux-local/install.sh
-                    source "${'$' }HOME/.parham-apk-builder-env"
-                    rm -rf "${'$' }HOME/parham-apk-builder-input"
-                    mkdir -p "${'$' }HOME/parham-apk-builder-input"
-                    unzip -q "${'$' }HOME/storage/downloads/PARHAM-APK-BUILDER/$fileName" -d "${'$' }HOME/parham-apk-builder-input"
-                    bash termux-local/build.sh "${'$' }HOME/parham-apk-builder-input"
+                    source "${'$'}HOME/.parham-apk-builder-env"
+                    rm -rf "${'$'}HOME/parham-apk-builder-input"
+                    mkdir -p "${'$'}HOME/parham-apk-builder-input"
+                    unzip -q "${'$'}HOME/storage/downloads/PARHAM-APK-BUILDER/$fileName" -d "${'$'}HOME/parham-apk-builder-input"
+                    bash termux-local/build.sh "${'$'}HOME/parham-apk-builder-input"
                 """
                 val intent = Intent("com.termux.RUN_COMMAND").apply {
                     setClassName("com.termux", "com.termux.app.RunCommandService")
