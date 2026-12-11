@@ -49,7 +49,7 @@ class MainActivity : Activity() {
         }
 
         val subtitle = TextView(this).apply {
-            text = "نسخه 0.4.0 | آماده‌سازی و ارزیابی کامپایل پروژه"
+            text = "نسخه 0.5.0 | آماده‌سازی و ارزیابی کامپایل پروژه"
             textSize = 15f
             setTextColor(0xFF52627A.toInt())
             gravity = Gravity.CENTER
@@ -265,7 +265,7 @@ class MainActivity : Activity() {
 
                 val ready = settings && manifest && appBuild != null
                 val resultText = buildString {
-                    appendLine("گزارش آماده‌سازی نسخه 0.4.0")
+                    appendLine("گزارش آماده‌سازی نسخه 0.5.0")
                     appendLine("==============================")
                     appendLine("تعداد فایل‌ها: ${extracted.first}")
                     appendLine("حجم داده بازشده: ${formatBytes(extracted.third)}")
@@ -318,8 +318,8 @@ class MainActivity : Activity() {
                     appendLine("فایل ZIP به هیچ سروری ارسال نشد.")
                     appendLine()
                     appendLine("وضعیت کامپایل")
-                    appendLine("بررسی محیط اجرا: این برنامه هنوز JDK، Gradle و Android SDK محلیِ قابل اجرا درون خود ندارد.")
-                    appendLine("نتیجه: پروژه از نظر ساختار بررسی شده، اما اجرای assembleDebug و تولید APK در نسخه 0.4.0 فعال نیست.")
+                    appendLine("موتور کامپایل درون APK تعبیه نشده است؛ نسخه 0.5.0 می‌تواند پروژه را به موتور محلی Termux بسپارد.")
+                    appendLine("نتیجه: پروژه از نظر ساختار بررسی شده، اما اجرای assembleDebug و تولید APK در نسخه 0.5.0 فعال نیست.")
                     appendLine("بررسی‌های بالا تحلیل ایستا هستند و جای اجرای واقعی Gradle را نمی‌گیرند.")
                     appendLine()
                     appendLine("هشدارها و موارد قابل بررسی")
@@ -328,7 +328,7 @@ class MainActivity : Activity() {
                         appendLine((index + 1).toString() + ". " + finding)
                     }
                     appendLine()
-                    appendLine("نسخه 0.4.0 گزارش آمادگی کامپایل را گسترش می‌دهد؛ هنوز APK سورس انتخاب‌شده را تولید نمی‌کند.")
+                    appendLine("نسخه 0.5.0 گزارش آمادگی کامپایل را گسترش می‌دهد؛ هنوز APK سورس انتخاب‌شده را تولید نمی‌کند.")
                 }
 
                 runOnUiThread {
