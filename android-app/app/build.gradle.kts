@@ -3,6 +3,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// PARHAM APK BUILDER 0.5.0 local Termux bridge build
 android {
     namespace = "ir.parham.apkbuilder"
     compileSdk = 35
