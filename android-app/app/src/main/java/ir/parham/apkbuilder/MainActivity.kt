@@ -158,7 +158,18 @@ class MainActivity : Activity() {
                     if (file.length() <= 2L * 1024L * 1024L) file.readText() else ""
                 }.orEmpty()
 
-                val includedModules = Regex("""include\\s*\\(?([^\\n]+)""")
+
+
+                val compileSdk = Regex("""compileSdk(?:Version)?\s*(?:=\s*)?([0-9]+)""")
+                    .find(appConfig)?.groupValues?.getOrNull(1)
+                val minSdk = Regex("""minSdk(?:Version)?\s*(?:=\s*)?([0-9]+)""")
+                    .find(appConfig)?.groupValues?.getOrNull(1)
+                val namespace = Regex("""namespace\s*=\s*["']([^"']+)["']""")
+                    .find(appConfig)?.groupValues?.getOrNull(1)
+                val applicationId = Regex("""applicationId\s*=\s*["']([^"']+)["']""")
+                    .find(appConfig)?.groupValues?.getOrNull(1)
+
+                val includedModules = Regex("""include\s*\(?([^\n]+)""")
                     .findAll(settingsText)
                     .flatMap { match ->
                         Regex("""["'](:[^"']+)["']""").findAll(match.value)
@@ -166,24 +177,24 @@ class MainActivity : Activity() {
                     .map { it.groupValues[1] }
                     .distinct()
                     .toList()
-                val dependencyCount = Regex("""(?:implementation|api|compileOnly|runtimeOnly|kapt|ksp)\\s*\\(""")
+                val dependencyCount = Regex("""(?:implementation|api|compileOnly|runtimeOnly|kapt|ksp)\s*\(""")
                     .findAll(gradleText).count() +
-                    Regex("""(?:implementation|api|compileOnly|runtimeOnly|kapt|ksp)\\s+["']""")
+                    Regex("""(?:implementation|api|compileOnly|runtimeOnly|kapt|ksp)\s+["']""")
                         .findAll(gradleText).count()
-                val pluginIds = Regex("""id\\s*\\(\\s*["']([^"']+)["']\\s*\\)|id\\s+["']([^"']+)["']""")
+                val pluginIds = Regex("""id\s*\(\s*["']([^"']+)["']\s*\)|id\s+["']([^"']+)["']""")
                     .findAll(gradleText)
                     .mapNotNull { it.groupValues.drop(1).firstOrNull { value -> value.isNotBlank() } }
                     .distinct()
                     .toList()
-                val agpVersion = Regex("""com\\.android\\.application["']?\\s*version\\s*["']([^"']+)["']""")
+                val agpVersion = Regex("""com\.android\.application["']?\s*version\s*["']([^"']+)["']""")
                     .find(rootBuildText)?.groupValues?.getOrNull(1)
-                    ?: Regex("""com\\.android\\.tools\\.build:gradle:([^"'\\s]+)""")
+                    ?: Regex("""com\.android\.tools\.build:gradle:([^"'\s]+)""")
                         .find(gradleText)?.groupValues?.getOrNull(1)
-                val kotlinPluginVersion = Regex("""org\\.jetbrains\\.kotlin\\.android["']?\\s*version\\s*["']([^"']+)["']""")
+                val kotlinPluginVersion = Regex("""org\.jetbrains\.kotlin\.android["']?\s*version\s*["']([^"']+)["']""")
                     .find(rootBuildText)?.groupValues?.getOrNull(1)
-                    ?: Regex("""kotlin\\s*\\(\\s*["']android["']\\s*\\)\\s*version\\s*["']([^"']+)["']""")
+                    ?: Regex("""kotlin\s*\(\s*["']android["']\s*\)\s*version\s*["']([^"']+)["']""")
                         .find(rootBuildText)?.groupValues?.getOrNull(1)
-                val composeEnabled = Regex("""buildFeatures\\s*\\{[^}]*compose\\s*=\\s*true""", RegexOption.DOT_MATCHES_ALL)
+                val composeEnabled = Regex("""buildFeatures\s*\{[^}]*compose\s*=\s*true""", RegexOption.DOT_MATCHES_ALL)
                     .containsMatchIn(appConfig) || gradleText.contains("androidx.compose")
                 val versionCatalog = projectFiles.contains("gradle/libs.versions.toml")
                 val localProperties = projectFiles.contains("local.properties")
@@ -198,37 +209,28 @@ class MainActivity : Activity() {
                 val isFlutter = projectFiles.contains("pubspec.yaml")
                 val isReactNative = projectFiles.contains("package.json") &&
                     projectFiles.any { it.endsWith(".tsx") || it.endsWith(".jsx") }
-                val rootProjectName = Regex("""rootProject\\.name\\s*=\\s*["']([^"']+)["']""")
+                val rootProjectName = Regex("""rootProject\.name\s*=\s*["']([^"']+)["']""")
                     .find(settingsText)?.groupValues?.getOrNull(1)
                 val gradleDistribution = wrapperProperties?.let { relative ->
                     val file = File(temporaryDirectory, rootPrefix + relative)
                     if (file.length() <= 64L * 1024L) {
-                        Regex("""distributionUrl=.*gradle-([0-9]+(?:\\.[0-9]+)+)-""")
+                        Regex("""distributionUrl=.*gradle-([0-9]+(?:\.[0-9]+)+)-""")
                             .find(file.readText())?.groupValues?.getOrNull(1)
                     } else null
                 }
                 val findings = mutableListOf<String>()
                 if (!wrapper) findings.add("Gradle Wrapper وجود ندارد؛ اجرای قابل‌تکرار ساخت دشوارتر می‌شود.")
                 if (wrapper && !wrapperJar) findings.add("اسکریپت gradlew هست اما gradle-wrapper.jar پیدا نشد.")
-                if (!wrapperProperties) findings.add("gradle-wrapper.properties پیدا نشد.")
+                if (wrapperProperties == null) findings.add("gradle-wrapper.properties پیدا نشد.")
                 if (!rootBuild) findings.add("فایل build.gradle ریشه پیدا نشد؛ ساختار پروژه را بررسی کن.")
                 if (appBuild == null) findings.add("ماژول app با نام استاندارد پیدا نشد.")
-                if (manifest.not() ) findings.add("AndroidManifest در مسیر استاندارد src/main پیدا نشد.")
+                if (!manifest) findings.add("AndroidManifest در مسیر استاندارد src/main پیدا نشد.")
                 if (compileSdk == null) findings.add("compileSdk از فایل تنظیمات app خوانده نشد.")
                 if (pluginIds.isEmpty()) findings.add("شناسه افزونه‌های Gradle از فایل‌ها استخراج نشد.")
                 if (isFlutter) findings.add("این پروژه نشانه‌های Flutter دارد؛ موتور فعلی برای آن آماده نیست.")
                 if (isReactNative) findings.add("این پروژه نشانه‌های React Native دارد؛ موتور فعلی برای آن آماده نیست.")
                 if (hasNativeCode) findings.add("کد C/C++ دیده شد؛ برای ساخت آن معمولاً Android NDK لازم است.")
                 if (localProperties) findings.add("local.properties وجود دارد؛ مقدارهای آن عمداً در گزارش نمایش داده نمی‌شوند.")
-
-                val compileSdk = Regex("""compileSdk(?:Version)?\s*(?:=\s*)?([0-9]+)""")
-                    .find(appConfig)?.groupValues?.getOrNull(1)
-                val minSdk = Regex("""minSdk(?:Version)?\s*(?:=\s*)?([0-9]+)""")
-                    .find(appConfig)?.groupValues?.getOrNull(1)
-                val namespace = Regex("""namespace\s*=\s*["']([^"']+)["']""")
-                    .find(appConfig)?.groupValues?.getOrNull(1)
-                val applicationId = Regex("""applicationId\s*=\s*["']([^"']+)["']""")
-                    .find(appConfig)?.groupValues?.getOrNull(1)
 
                 if (finalDirectory.exists() && !finalDirectory.deleteRecursively()) {
                     throw IllegalStateException("پاک‌سازی پروژه قبلی ناموفق بود.")
