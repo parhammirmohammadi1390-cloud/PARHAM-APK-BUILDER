@@ -21,7 +21,7 @@ fi
 cd "$PROJECT_DIR"
 GRADLE_CMD=""
 
-if [[ -f "$PROJECT_DIR/gradlew" && -f "$PROJECT_DIR/gradle/wrapper/gradle-wrapper.properties" ]]; then
+if [[ -f "$PROJECT_DIR/gradlew" && -f "$PROJECT_DIR/gradle/wrapper/gradle-wrapper.properties" && -f "$PROJECT_DIR/gradle/wrapper/gradle-wrapper.jar" ]]; then
   chmod +x "$PROJECT_DIR/gradlew"
   GRADLE_CMD="./gradlew"
 else
