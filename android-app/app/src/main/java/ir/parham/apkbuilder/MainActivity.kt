@@ -186,11 +186,11 @@ class MainActivity : Activity() {
                     .mapNotNull { it.groupValues.drop(1).firstOrNull { value -> value.isNotBlank() } }
                     .distinct()
                     .toList()
-                val agpVersion = Regex("""com\.android\.application["']?\s*version\s*["']([^"']+)["']""")
+                val agpVersion = Regex("""com\.android\.application["']?\s*\)?\s*version\s*["']([^"']+)["']""")
                     .find(rootBuildText)?.groupValues?.getOrNull(1)
                     ?: Regex("""com\.android\.tools\.build:gradle:([^"'\s]+)""")
                         .find(gradleText)?.groupValues?.getOrNull(1)
-                val kotlinPluginVersion = Regex("""org\.jetbrains\.kotlin\.android["']?\s*version\s*["']([^"']+)["']""")
+                val kotlinPluginVersion = Regex("""org\.jetbrains\.kotlin\.android["']?\s*\)?\s*version\s*["']([^"']+)["']""")
                     .find(rootBuildText)?.groupValues?.getOrNull(1)
                     ?: Regex("""kotlin\s*\(\s*["']android["']\s*\)\s*version\s*["']([^"']+)["']""")
                         .find(rootBuildText)?.groupValues?.getOrNull(1)
