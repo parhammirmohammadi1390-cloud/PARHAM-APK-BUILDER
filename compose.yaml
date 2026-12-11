@@ -1,0 +1,25 @@
+services:
+  android-builder-image:
+    image: parham-android-builder:latest
+    build:
+      context: ./builder
+      dockerfile: Dockerfile
+    command: ["bash", "-lc", "sleep infinity"]
+    restart: unless-stopped
+
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      PAB_DATA: /data
+      PAB_HOST_DATA: ${PWD}/data
+      MAX_UPLOAD_MB: "300"
+      ANDROID_BUILDER_IMAGE: parham-android-builder:latest
+      BUILD_TIMEOUT_SECONDS: "2700"
+    volumes:
+      - ./data:/data
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      - android-builder-image
+    restart: unless-stopped
